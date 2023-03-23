@@ -1,8 +1,13 @@
 import java.io.IOException;
 import java.util.Hashtable;
+import java.util.Vector;
 
 public class DBApp {
 
+    Hashtable<String,Table> tables;
+    public void init() {
+        //TODO
+    }
     public static void main(String[] args) throws DBAppException, IOException {
         String strTableName = "Student";
 
@@ -33,26 +38,9 @@ public class DBApp {
         new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
     }
 
-    public void insertIntoTable(String strTableName,
-                                Hashtable<String, Object> htblColNameValue)
-            throws DBAppException {
-
-
-
+    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException {
+        Table table = tables.get(strTableName);
+        table.insert(htblColNameValue);
     }
 
-    public void updateTable(String strTableName,
-                            String strClusteringKeyValue,
-                            Hashtable<String, Object> htblColNameValue)
-            throws DBAppException {
-
-
-    }
-
-    public void deleteFromTable(String strTableName,
-                                Hashtable<String, Object> htblColNameValue)
-            throws DBAppException {
-
-
-    }
 }
