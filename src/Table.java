@@ -1,67 +1,75 @@
 
-import javax.xml.crypto.Data;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Date;
+import java.util.Hashtable;
 import java.util.Vector;
 
 public class Table {
 
 
-    public static void main(String args[]) throws DBAppException, IOException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
+    static Vector<String> pages;
+
+    public static void main(String[] args) throws IOException, ClassNotFoundException, InvocationTargetException, InstantiationException, IllegalAccessException, NoSuchMethodException, InterruptedException, DBAppException {
+
 
     }
 
-    public Table(String tableName, String clusteringKey, Vector<String> columnNames, Vector<String> columnTypes, Vector<Object> minValues, Vector<Object> maxValues) throws DBAppException, IOException {
-        File file = new File("Tables/" + tableName + ".csv");
-        file.setWritable(true);
-        FileWriter fw = new FileWriter(file.getAbsoluteFile());
-        BufferedWriter bw = new BufferedWriter(fw);
-        for (int i = 0; i < columnNames.size(); i++) {
-            try{
-            switch (columnTypes.get(i)) {
-                case "java.lang.Integer":
-                    new Integer(minValues.get(i).toString());
-                    new Integer(maxValues.get(i).toString());
-                    break;
-                case "java.lang.Double":
-                    new Double(minValues.get(i).toString());
-                    new Double(maxValues.get(i).toString());
-                    break;
-                case "java.lang.String":
-                    new String(minValues.get(i).toString());
-                    new String(maxValues.get(i).toString());
+    public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, IOException {
 
-                    break;
-                case "java.util.Date":
-                    new Date(minValues.get(i).toString());
-                    new Date(maxValues.get(i).toString());
-                    columnTypes.set(i, "Date");
-                    break;
-                default:
-                    throw new DBAppException("Invalid column type");
-            }
-            }catch (Exception e){
-                throw new DBAppException("Invalid Minimum or Maximum type");
-            }
-
-            if (clusteringKey.equals(columnNames.get(i)))
-                bw.write(tableName + "," + columnNames.get(i) + "," + columnTypes.get(i) + ",True,null,null," + minValues.get(i) + "," + maxValues.get(i));
-            else
-                bw.write(tableName + "," + columnNames.get(i) + "," + columnTypes.get(i) + ",False,null,null," + minValues.get(i) + "," + maxValues.get(i));
-        }
-        bw.close();
+        pages = new Vector<>();
+        File file = new File("src/Tables/" + tableName + ".csv");
         try {
+            file.setWritable(true);
             file.createNewFile();
         } catch (Exception e) {
             throw new DBAppException("Error creating table file" + e.getMessage());
         }
 
+
+        FileWriter fw = new FileWriter(file.getAbsoluteFile());
+        BufferedWriter bw = new BufferedWriter(fw);
+        Object[] names = columnTypes.keySet().toArray();
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i].toString();
+            try {
+                switch (columnTypes.get(name)) {
+                    case "java.lang.Integer":
+                        new Integer(minValues.get(name).toString());
+                        new Integer(maxValues.get(name).toString());
+                        break;
+                    case "java.lang.double":
+                        new Double(minValues.get(name).toString());
+                        new Double(maxValues.get(name).toString());
+                        break;
+                    case "java.lang.String":
+                        new String(minValues.get(name).toString());
+                        new String(maxValues.get(name).toString());
+
+                        break;
+                    case "java.util.Date":
+                        new Date(minValues.get(name).toString());
+                        new Date(maxValues.get(name).toString());
+                        break;
+                    default:
+                        throw new DBAppException("Invalid column type");
+                }
+            } catch (Exception e) {
+                throw new DBAppException("Invalid Minimum or Maximum type " + name + " " + minValues.get(name) + " " + maxValues.get(name));
+            }
+            if (clusteringKey.equals(name))
+                bw.write(tableName + "," + name + "," + columnTypes.get(name) + ",True,null,null," + minValues.get(name) + "," + maxValues.get(name) + '\n');
+            else
+                bw.write(tableName + "," + name + "," + columnTypes.get(name) + ",False,null,null," + minValues.get(name) + "," + maxValues.get(name) + '\n');
+        }
+        bw.close();
+
+
     }
+
 
 
 }
