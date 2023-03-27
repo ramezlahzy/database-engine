@@ -6,7 +6,7 @@ public class DBApp {
 
     Hashtable<String,Table> tables;
     public void init() {
-        //TODO
+        //TODO load all table from hard disk
     }
     public static void main(String[] args) throws DBAppException, IOException {
         String strTableName = "Student";
@@ -38,7 +38,7 @@ public class DBApp {
         new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
     }
 
-    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException {
+    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException, IOException, ClassNotFoundException {
         Table table = tables.get(strTableName);
         table.insert(htblColNameValue);
     }
