@@ -1,4 +1,5 @@
 //https://github.com/ramezlahzy/DataBaseEngine.git
+
 import com.sun.javaws.IconUtil;
 
 import java.io.*;
@@ -9,19 +10,16 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 public class Table implements Serializable {
-    static Vector<String> pages;
-    static String ClusteringKey;
-    static long idPage = 0;
+    public Vector<String> pages;
+    public String ClusteringKey;
+    public long idPage = 0;
+
     public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, Exception {
         this.ClusteringKey = clusteringKey;
         pages = new Vector<>();
         File file = new File("src/Tables/" + tableName + ".csv");
-        try {
-            file.setWritable(true);
-            file.createNewFile();
-        } catch (Exception e) {
-            throw new DBAppException("Error creating table file" + e.getMessage());
-        }
+        file.setWritable(true);
+        file.createNewFile();
         FileWriter fw = new FileWriter(file.getAbsoluteFile());
         BufferedWriter bw = new BufferedWriter(fw);
         Object[] names = columnTypes.keySet().toArray();
@@ -42,7 +40,8 @@ public class Table implements Serializable {
     public boolean checkNoPages(Hashtable<String, Object> record) throws IOException {
         if (pages.size() == 0) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
-            writeObject(page, "/Pages/" + idPage + ".ser");
+            page.insert(record);
+            writeObject(page, "src/Pages/" + idPage + ".ser");
             pages.add(idPage + "");
             idPage++;
             return true;
@@ -71,7 +70,7 @@ public class Table implements Serializable {
             }
             if (nextPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = prevPage.records.get(record.size() - 1);
+                Object o2 = prevPage.records.get(record.size() - 1).get(ClusteringKey);
                 if (CompareTwoObject(o1, o2) > 0) {
                     ans = mid;
                     high = mid - 1;
@@ -79,7 +78,7 @@ public class Table implements Serializable {
                     low = mid + 1;
             } else if (prevPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = nextPage.records.get(0);
+                Object o2 = nextPage.records.get(0).get(ClusteringKey);
                 if (CompareTwoObject(o1, o2) < 0) {
                     ans = mid;
                     high = mid - 1;
@@ -104,21 +103,21 @@ public class Table implements Serializable {
     }
 
     public Page getPageWithIndex(int index) throws IOException, ClassNotFoundException {
-        return (Page) readObject("/Pages/" + pages.get(index) + ".ser");
+        return (Page) readObject("src/Pages/" + pages.get(index) + ".ser");
     }
 
     public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException {
         if (indexForPage == pages.size()) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
-            writeObject(page, "/Pages/" + idPage + ".ser");
+            writeObject(page, "src/Pages/" + idPage + ".ser");
             pages.add(idPage + "");
             idPage++;
         }
         String address = pages.get(indexForPage);
-        Page page = (Page) readObject("/Pages/" + address + ".ser");
+        Page page = (Page) readObject("src/Pages/" + address + ".ser");
         page.insert(record);
         record = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
-        writeObject(page, "/Pages/" + address + ".ser");
+        writeObject(page, "src/Pages/" + address + ".ser");
         if (record != null)
             insert(record, indexForPage + 1);
     }
@@ -134,6 +133,9 @@ public class Table implements Serializable {
     }
 
     public Object writeObject(Object object, String address) throws IOException {
+        File file = new File(address);
+        file.createNewFile();
+
         FileOutputStream fileOut = new FileOutputStream(address);
         ObjectOutputStream out = new ObjectOutputStream(fileOut);
         out.writeObject(object);
@@ -154,16 +156,17 @@ public class Table implements Serializable {
         }
         return ((Double) o1).compareTo((Double) o2);
     }
+
     public DBAppException checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws Exception {
         Object[] names = columnTypes.keySet().toArray();
         try {
             for (int i = 0; i < names.length; i++) {
                 String name = names[i].toString();
-                String tp = columnTypes.get(name);
-                Class c = Class.forName(tp);
-                Constructor constructor = c.getConstructor(String.class);
-                constructor.newInstance(minValues.get(name));
-                constructor.newInstance(maxValues.get(name));
+//                String tp = columnTypes.get(name);
+//                Class c = Class.forName(tp);
+//                Constructor constructor = c.getConstructor(String.class);
+//                constructor.newInstance(minValues.get(name));
+//                constructor.newInstance(maxValues.get(name));
                 switch (columnTypes.get(name)) {
                     case "java.lang.Integer":
                         new Integer(minValues.get(name).toString());
@@ -193,6 +196,21 @@ public class Table implements Serializable {
         return null;
     }
 
+    @Override
+    public String toString() {
+        String out = "";
+        for (int i = 0; i < pages.size(); i++) {
+            try {
+                out += getPageWithIndex(i).toString();
+            } catch (IOException e) {
+                e.printStackTrace();
+            } catch (ClassNotFoundException e) {
+                e.printStackTrace();
+            }
+            out += "\n\n\n";
+        }
+        return out;
+    }
 }
 
 
