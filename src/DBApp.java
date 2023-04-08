@@ -1,6 +1,6 @@
+
 import java.io.IOException;
 import java.util.Hashtable;
-import java.util.Vector;
 
 public class DBApp {
 
@@ -27,7 +27,8 @@ public class DBApp {
         htblColNameMax.put("name", "ZZZZZZZZZZZZZ");
         htblColNameMax.put("gpa", "4.0");
 
-        dbApp.createTable("Student", "gpa", htblColNameType, htblColNameMin, htblColNameMax);
+        dbApp.createTable("Student", "id", htblColNameType, htblColNameMin, htblColNameMax);
+
         dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
             put("id", 1);
             put("name", "Ahmed");
@@ -64,16 +65,15 @@ public class DBApp {
             put("gpa", .7);
         }});
 
-//        for (int i = 10; i >= 0; i--) {
-//            final int j = i;
-//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//                put("id", j);
-//                put("name", "Mathew");
-//                put("gpa", .7);
-//            }});
-//        }
 
-
+        System.out.println("Old");
+        System.out.println(dbApp.tables.get("Student"));
+//        dbApp.deleteFromTable("Student",new Hashtable<String, Object>() {{
+//            put("id", 5);
+//            put("name", "mark");
+//            put("gpa", 1.05);
+//        }});
+        System.out.println("NEW");
         System.out.println(dbApp.tables.get("Student"));
     }
 
@@ -83,13 +83,22 @@ public class DBApp {
                             Hashtable<String, String> htblColNameMin,
                             Hashtable<String, String> htblColNameMax)
             throws DBAppException, Exception {
-        tables.put(strTableName, new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax));
-        //TODO add to hard disk
+
+        Table table= new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
+        tables.put(strTableName,table);
+        Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
     }
 
     public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException, IOException, ClassNotFoundException {
         Table table = tables.get(strTableName);
         table.insert(htblColNameValue);
     }
+
+    public void deleteFromTable(String strTableName,
+                                Hashtable<String,Object> htblColNameValue)
+            throws DBAppException, IOException, ClassNotFoundException {
+        tables.get(strTableName).delete(htblColNameValue);
+    }
+
 
 }

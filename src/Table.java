@@ -1,10 +1,6 @@
 //https://github.com/ramezlahzy/DataBaseEngine.git
 
-import com.sun.javaws.IconUtil;
-
 import java.io.*;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 import java.util.Date;
 import java.util.Hashtable;
 import java.util.Vector;
@@ -13,11 +9,13 @@ public class Table implements Serializable {
     public Vector<String> pages;
     public String ClusteringKey;
     public long idPage = 0;
+    public String tableName;
 
     public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, Exception {
+        this.tableName = tableName;
         this.ClusteringKey = clusteringKey;
         pages = new Vector<>();
-        File file = new File("src/Tables/" + tableName + ".csv");
+        File file = new File("src/TablesMetaData/" + tableName + ".csv");
         file.setWritable(true);
         file.createNewFile();
         FileWriter fw = new FileWriter(file.getAbsoluteFile());
@@ -41,8 +39,8 @@ public class Table implements Serializable {
         if (pages.size() == 0) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
             page.insert(record);
-            writeObject(page, "src/Pages/" + idPage + ".ser");
-            pages.add(idPage + "");
+            writeObject(page, "src/Pages/" + tableName + " " + idPage + ".ser");
+            pages.add("src/Pages/" + tableName + " " + idPage + ".ser");
             idPage++;
             return true;
         }
@@ -50,8 +48,15 @@ public class Table implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
+        //TODO check  validity
         if (checkNoPages(record))
             return;
+        int ans = getIndexPageForRecord(record);
+        insert(record, ans);
+        writeObject(this, "src/Tables/" + tableName + ".ser");
+    }
+
+    public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
         int low = 0;
         int high = pages.size() - 1;
         int mid;
@@ -99,30 +104,30 @@ public class Table implements Serializable {
                 }
             }
         }
-        insert(record, ans);
+        return ans;
     }
 
     public Page getPageWithIndex(int index) throws IOException, ClassNotFoundException {
-        return (Page) readObject("src/Pages/" + pages.get(index) + ".ser");
+        return (Page) readObject( pages.get(index) );
     }
 
     public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException {
         if (indexForPage == pages.size()) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
-            writeObject(page, "src/Pages/" + idPage + ".ser");
-            pages.add(idPage + "");
+            writeObject(page, "src/Pages/" + tableName + " " + idPage + ".ser");
+            pages.add("src/Pages/" + tableName + " " + idPage + ".ser");
             idPage++;
         }
         String address = pages.get(indexForPage);
-        Page page = (Page) readObject("src/Pages/" + address + ".ser");
+        Page page = (Page) readObject( address );
         page.insert(record);
         record = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
-        writeObject(page, "src/Pages/" + address + ".ser");
+        writeObject(page, address );
         if (record != null)
             insert(record, indexForPage + 1);
     }
 
-    public Object readObject(String address) throws IOException, ClassNotFoundException {
+    public static Object readObject(String address) throws IOException, ClassNotFoundException {
         Object object = null;
         FileInputStream fileIn = new FileInputStream(address);
         ObjectInputStream in = new ObjectInputStream(fileIn);
@@ -132,7 +137,7 @@ public class Table implements Serializable {
         return object;
     }
 
-    public Object writeObject(Object object, String address) throws IOException {
+    public static Object writeObject(Object object, String address) throws IOException {
         File file = new File(address);
         file.createNewFile();
 
@@ -142,6 +147,11 @@ public class Table implements Serializable {
         out.close();
         fileOut.close();
         return object;
+    }
+
+    public static void removeObject(String address) throws IOException {
+        File file = new File(address);
+        file.delete();
     }
 
     public static int CompareTwoObject(Object o1, Object o2) {
@@ -162,11 +172,6 @@ public class Table implements Serializable {
         try {
             for (int i = 0; i < names.length; i++) {
                 String name = names[i].toString();
-//                String tp = columnTypes.get(name);
-//                Class c = Class.forName(tp);
-//                Constructor constructor = c.getConstructor(String.class);
-//                constructor.newInstance(minValues.get(name));
-//                constructor.newInstance(maxValues.get(name));
                 switch (columnTypes.get(name)) {
                     case "java.lang.Integer":
                         new Integer(minValues.get(name).toString());
@@ -192,6 +197,8 @@ public class Table implements Serializable {
 
         } catch (DBAppException db) {
             return db;
+        } catch (Exception e) {
+            return new DBAppException("Invalid column type for Min or Max values");
         }
         return null;
     }
@@ -210,6 +217,20 @@ public class Table implements Serializable {
             out += "\n\n\n";
         }
         return out;
+    }
+
+
+    public void delete(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
+        int index = getIndexPageForRecord(record);
+        System.out.println(pages.get(index));
+        Page page = (Page) readObject(pages.get(index));
+        page.delete(record);
+        if (page.records.size() == 0) {
+            removeObject(pages.get(index));
+            pages.remove(index);
+        } else
+            writeObject(page, pages.get(index));
+        writeObject(this, "src/Tables/" + tableName+".ser");
     }
 }
 

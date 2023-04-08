@@ -17,6 +17,10 @@ public class Page implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) {
+        records.add(getIndexForRecord(record), record);
+    }
+
+    public int getIndexForRecord(Hashtable<String,Object> record){
         int index = -1;//                        5
         int low = 0;
         int high = records.size() - 1;
@@ -34,9 +38,8 @@ public class Page implements Serializable {
         }
         if (index == -1)
             index = records.size();
-        records.add(index, record);
+        return index;
     }
-
     @Override
     public String toString() {
         String out = "";
@@ -44,5 +47,10 @@ public class Page implements Serializable {
             out += records.get(i).toString() + "\t";
         }
         return out;
+    }
+
+    public void delete(Hashtable<String, Object> record) {
+        int index=getIndexForRecord(record);
+        records.remove(index);
     }
 }
