@@ -1,5 +1,7 @@
 import java.io.Serializable;
 import java.util.Hashtable;
+import java.util.Map;
+import java.util.Scanner;
 import java.util.Vector;
 
 public class Page implements Serializable {
@@ -8,6 +10,7 @@ public class Page implements Serializable {
     public Object maxRange;
     public String ClusterKey;
     public int maxSize = 5;
+    //TODO maxsize = 200
 
     public Page(Object minRange, Object maxRange, String ClusterKey) {
         this.records = new Vector<>();
@@ -18,9 +21,10 @@ public class Page implements Serializable {
 
     public void insert(Hashtable<String, Object> record) {
         records.add(getIndexForRecord(record), record);
+        //TODO update data in hard disk
     }
 
-    public int getIndexForRecord(Hashtable<String,Object> record){
+    public int getIndexForRecord(Hashtable<String, Object> record) {
         int index = -1;//                        5
         int low = 0;
         int high = records.size() - 1;
@@ -40,17 +44,27 @@ public class Page implements Serializable {
             index = records.size();
         return index;
     }
+
     @Override
     public String toString() {
-        String out = "";
-        for (int i = 0; i < records.size(); i++) {
-            out += records.get(i).toString() + "\t";
+        StringBuilder out = new StringBuilder();
+        for (Hashtable<String, Object> record : records) {
+            out.append(record.toString()).append("\t");
         }
-        return out;
+        return out.toString();
     }
 
     public void delete(Hashtable<String, Object> record) {
-        int index=getIndexForRecord(record);
+        int index = getIndexForRecord(record);
         records.remove(index);
+    }
+
+    public void update(Hashtable<String, Object> record) {
+        int index = getIndexForRecord(record);
+        Hashtable<String, Object> oldRecord = records.get(index);
+        for (String s : record.keySet())
+            oldRecord.put(s, record.get(s));
+        //TODO update data in hard disk
+
     }
 }

@@ -6,16 +6,21 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 public class Table implements Serializable {
-    public Vector<String> pages;
-    public String ClusteringKey;
-    public long idPage = 0;
-    public String tableName;
+    private Vector<String> pages;
+    private long idPage;
+    private String tableName;
+    private String ClusteringKey;
+    private Hashtable<String, String> columnTypes;
 
     public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, Exception {
         this.tableName = tableName;
         this.ClusteringKey = clusteringKey;
+        this.columnTypes = columnTypes;
+        // check if table name not alphabet
+        idPage = 0;
         pages = new Vector<>();
         File file = new File("src/TablesMetaData/" + tableName + ".csv");
+        //TODO one meta data file global
         file.setWritable(true);
         file.createNewFile();
         FileWriter fw = new FileWriter(file.getAbsoluteFile());
@@ -48,7 +53,9 @@ public class Table implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
-        //TODO check  validity
+        //TODO check  validity using meta data and in range
+        //TODO if missing field put null
+        // TODO check duplicates for primary key and throw exception if find duplicates
         if (checkNoPages(record))
             return;
         int ans = getIndexPageForRecord(record);
@@ -108,7 +115,7 @@ public class Table implements Serializable {
     }
 
     public Page getPageWithIndex(int index) throws IOException, ClassNotFoundException {
-        return (Page) readObject( pages.get(index) );
+        return (Page) readObject(pages.get(index));
     }
 
     public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException {
@@ -119,16 +126,16 @@ public class Table implements Serializable {
             idPage++;
         }
         String address = pages.get(indexForPage);
-        Page page = (Page) readObject( address );
+        Page page = (Page) readObject(address);
         page.insert(record);
         record = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
-        writeObject(page, address );
+        writeObject(page, address);
         if (record != null)
             insert(record, indexForPage + 1);
     }
 
     public static Object readObject(String address) throws IOException, ClassNotFoundException {
-        Object object = null;
+        Object object;
         FileInputStream fileIn = new FileInputStream(address);
         ObjectInputStream in = new ObjectInputStream(fileIn);
         object = in.readObject();
@@ -167,6 +174,7 @@ public class Table implements Serializable {
         return ((Double) o1).compareTo((Double) o2);
     }
 
+
     public DBAppException checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws Exception {
         Object[] names = columnTypes.keySet().toArray();
         try {
@@ -184,7 +192,6 @@ public class Table implements Serializable {
                     case "java.lang.String":
                         new String(minValues.get(name).toString());
                         new String(maxValues.get(name).toString());
-
                         break;
                     case "java.util.Date":
                         new Date(minValues.get(name).toString());
@@ -221,8 +228,9 @@ public class Table implements Serializable {
 
 
     public void delete(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
+        //TODO check  validity using meta data
+        //TODO if record is empty delete all records in table
         int index = getIndexPageForRecord(record);
-        System.out.println(pages.get(index));
         Page page = (Page) readObject(pages.get(index));
         page.delete(record);
         if (page.records.size() == 0) {
@@ -230,7 +238,35 @@ public class Table implements Serializable {
             pages.remove(index);
         } else
             writeObject(page, pages.get(index));
-        writeObject(this, "src/Tables/" + tableName+".ser");
+        writeObject(this, "src/Tables/" + tableName + ".ser");
+    }
+
+    public void update(String key, Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException {
+        //TODO check  validity using meta data and in range
+        //TODO if missing field keep it as old
+        String type = columnTypes.get(ClusteringKey);
+        Object value = null;
+        switch (type) {
+            case "java.lang.Integer":
+                value = new Integer(key);
+                break;
+            case "java.lang.double":
+                value = new Double(key);
+                break;
+            case "java.lang.String":
+                value = key;
+                break;
+            case "java.util.Date":
+                value = new Date(key);
+                break;
+            default:
+                throw new DBAppException("Invalid column type");
+        }
+        record.put(ClusteringKey, value);
+        int index = getIndexPageForRecord(record);
+        Page upDatedPage = (Page) readObject(pages.get(index));
+        upDatedPage.update(record);
+        writeObject(upDatedPage, pages.get(index));
     }
 }
 
