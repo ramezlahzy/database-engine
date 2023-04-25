@@ -20,23 +20,23 @@ public class Page implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) {
+        if (getIndexForRecord(record) != records.size())
+            throw new RuntimeException("Duplicate Entry");
         records.add(getIndexForRecord(record), record);
-        //TODO update data in hard disk
     }
 
     public int getIndexForRecord(Hashtable<String, Object> record) {
-        int index = -1;//                        5
+        int index = -1;
         int low = 0;
         int high = records.size() - 1;
         while (low <= high) {
             int mid;
             mid = (low + high) / 2;
-            Object o1 = record.get(ClusterKey);//5
-            Object o2 = records.get(mid).get(ClusterKey);//1
+            Object o1 = record.get(ClusterKey);
+            Object o2 = records.get(mid).get(ClusterKey);
             if (Table.CompareTwoObject(o1, o2) <= 0) {
                 high = mid - 1;
                 index = mid;
-
             } else
                 low = mid + 1;
         }
@@ -55,8 +55,16 @@ public class Page implements Serializable {
     }
 
     public void delete(Hashtable<String, Object> record) {
-        int index = getIndexForRecord(record);
-        records.remove(index);
+        for (Hashtable<String, Object> inPage : records) {
+            boolean flag = true;
+            for (String key : record.keySet())
+                if (!inPage.get(key).equals(record.get(key))) {
+                    flag = false;
+                    break;
+                }
+            if (flag)
+                records.remove(inPage);
+        }
     }
 
     public void update(Hashtable<String, Object> record) {
@@ -64,7 +72,5 @@ public class Page implements Serializable {
         Hashtable<String, Object> oldRecord = records.get(index);
         for (String s : record.keySet())
             oldRecord.put(s, record.get(s));
-        //TODO update data in hard disk
-
     }
 }

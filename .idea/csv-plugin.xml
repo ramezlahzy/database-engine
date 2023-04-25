@@ -3,7 +3,7 @@
   <component name="CsvFileAttributes">
     <option name="attributeMap">
       <map>
-        <entry key="\src\TablesMetaData\Student.csv">
+        <entry key="\src\TablesMetaData\MetaData.csv">
           <value>
             <Attribute>
               <option name="separator" value="," />

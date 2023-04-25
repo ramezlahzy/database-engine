@@ -1,6 +1,8 @@
 //https://github.com/ramezlahzy/DataBaseEngine.git
 
 import java.io.*;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Date;
 import java.util.Hashtable;
 import java.util.Vector;
@@ -16,19 +18,12 @@ public class Table implements Serializable {
         this.tableName = tableName;
         this.ClusteringKey = clusteringKey;
         this.columnTypes = columnTypes;
-        // check if table name not alphabet
         idPage = 0;
         pages = new Vector<>();
-        File file = new File("src/TablesMetaData/" + tableName + ".csv");
-        //TODO one meta data file global
-        file.setWritable(true);
-        file.createNewFile();
-        FileWriter fw = new FileWriter(file.getAbsoluteFile());
+        FileWriter fw = new FileWriter("src/TablesMetaData/MetaData.csv", true);
         BufferedWriter bw = new BufferedWriter(fw);
         Object[] names = columnTypes.keySet().toArray();
-        DBAppException exception = checkTypes(tableName, clusteringKey, columnTypes, minValues, maxValues);
-        if (exception != null)
-            throw exception;
+        checkTypes(tableName, clusteringKey, columnTypes, minValues, maxValues);
         for (int i = 0; i < names.length; i++) {
             String name = names[i].toString();
             if (clusteringKey.equals(name))
@@ -37,6 +32,8 @@ public class Table implements Serializable {
                 bw.write(tableName + "," + name + "," + columnTypes.get(name) + ",False,null,null," + minValues.get(name) + "," + maxValues.get(name) + '\n');
         }
         bw.close();
+
+        writeObject(this, "src/Tables/" + tableName + ".ser");
     }
 
 
@@ -52,15 +49,60 @@ public class Table implements Serializable {
         return false;
     }
 
-    public void insert(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
-        //TODO check  validity using meta data and in range
-        //TODO if missing field put null
-        // TODO check duplicates for primary key and throw exception if find duplicates
-        if (checkNoPages(record))
-            return;
-        int ans = getIndexPageForRecord(record);
-        insert(record, ans);
+    public void insert(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException, NoSuchMethodException, InstantiationException, IllegalAccessException, InvocationTargetException {
+        for (String key : record.keySet()) {
+            if (!columnTypes.containsKey(key))
+                throw new DBAppException("Invalid column name");
+            valid(columnTypes.get(key), record.get(key));
+            checkRanges(tableName, key, record.get(key));
+        }
+        for (String key : columnTypes.keySet())
+            if (!record.containsKey(key))
+                record.put(key, new Null());
+        if (!checkNoPages(record)) {
+            int ans = getIndexPageForRecord(record);
+            insert(record, ans);
+        }
         writeObject(this, "src/Tables/" + tableName + ".ser");
+    }
+
+    public static void checkRanges(String tableName, String key, Object value) throws ClassNotFoundException, DBAppException, IOException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
+        FileReader fr = new FileReader("src/TablesMetaData/MetaData.csv");
+        BufferedReader br = new BufferedReader(fr);
+        String line = br.readLine();
+        String min = null, max = null, type = null;
+        while (line != null) {
+            String[] arr = line.split(",");
+            if (arr[0].equals(tableName) && arr[1].equals(key)) {
+                min = arr[6];
+                max = arr[7];
+                type = arr[2];
+                break;
+            }
+            line = br.readLine();
+        }
+        if (type.equals("java.lang.double"))
+            type = "java.lang.Double";
+        Class c = Class.forName(type);
+        Constructor constructor = c.getConstructor(String.class);
+        Object minObject = constructor.newInstance(min);
+        Object maxObject = constructor.newInstance(max);
+        Comparable minComparable = (Comparable) minObject;
+        Comparable maxComparable = (Comparable) maxObject;
+        if (minComparable.compareTo(value) > 0 || maxComparable.compareTo(value) < 0)
+            throw new DBAppException("Invalid range");
+    }
+
+    public static void valid(String type, Object o) throws DBAppException {
+        if (type.equals("java.lang.double"))
+            type = "java.lang.Double";
+        try {
+            Class c = Class.forName(type);
+            Constructor constructor = c.getConstructor(String.class);
+            constructor.newInstance(o.toString());
+        } catch (Exception e) {
+            throw new DBAppException("Invalid type");
+        }
     }
 
     public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
@@ -175,93 +217,63 @@ public class Table implements Serializable {
     }
 
 
-    public DBAppException checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws Exception {
+    public void checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException {
         Object[] names = columnTypes.keySet().toArray();
-        try {
-            for (int i = 0; i < names.length; i++) {
-                String name = names[i].toString();
-                switch (columnTypes.get(name)) {
-                    case "java.lang.Integer":
-                        new Integer(minValues.get(name).toString());
-                        new Integer(maxValues.get(name).toString());
-                        break;
-                    case "java.lang.double":
-                        new Double(minValues.get(name).toString());
-                        new Double(maxValues.get(name).toString());
-                        break;
-                    case "java.lang.String":
-                        new String(minValues.get(name).toString());
-                        new String(maxValues.get(name).toString());
-                        break;
-                    case "java.util.Date":
-                        new Date(minValues.get(name).toString());
-                        new Date(maxValues.get(name).toString());
-                        break;
-                    default:
-                        throw new DBAppException("Invalid column type");
-                }
-            }
-
-        } catch (DBAppException db) {
-            return db;
-        } catch (Exception e) {
-            return new DBAppException("Invalid column type for Min or Max values");
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i].toString();
+            valid(columnTypes.get(name), minValues.get(name));
+            valid(columnTypes.get(name), maxValues.get(name));
         }
-        return null;
     }
 
     @Override
     public String toString() {
-        String out = "";
+        StringBuilder out = new StringBuilder();
         for (int i = 0; i < pages.size(); i++) {
             try {
-                out += getPageWithIndex(i).toString();
-            } catch (IOException e) {
-                e.printStackTrace();
-            } catch (ClassNotFoundException e) {
+                out.append(getPageWithIndex(i).toString());
+            } catch (IOException | ClassNotFoundException e) {
                 e.printStackTrace();
             }
-            out += "\n\n\n";
+            out.append("\n\n\n");
         }
-        return out;
+        return out.toString();
     }
 
 
-    public void delete(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
-        //TODO check  validity using meta data
-        //TODO if record is empty delete all records in table
-        int index = getIndexPageForRecord(record);
-        Page page = (Page) readObject(pages.get(index));
-        page.delete(record);
-        if (page.records.size() == 0) {
-            removeObject(pages.get(index));
-            pages.remove(index);
-        } else
-            writeObject(page, pages.get(index));
+    public void delete(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException {
+        for (String key : record.keySet()) {
+            if (!columnTypes.containsKey(key))
+                throw new DBAppException("Invalid column name : " + key);
+            valid(columnTypes.get(key), record.get(key));
+            try {
+                checkRanges(tableName, key, record.get(key));
+            } catch (Exception e) {
+                return;
+            }
+        }
+        for (int i = 0; i < pages.size(); i++) {
+            String pageAddress = pages.get(i);
+            Page page = (Page) readObject(pageAddress);
+            page.delete(record);
+            if (page.records.size() == 0) {
+                removeObject(pageAddress);
+                pages.remove(i);
+                i--;
+            } else
+                writeObject(page, pageAddress);
+        }
         writeObject(this, "src/Tables/" + tableName + ".ser");
     }
 
-    public void update(String key, Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException {
-        //TODO check  validity using meta data and in range
-        //TODO if missing field keep it as old
+    public void update(String key, Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        for (String k : record.keySet()) {
+            valid(columnTypes.get(k), record.get(k));
+            checkRanges(tableName, k, record.get(k));
+        }
         String type = columnTypes.get(ClusteringKey);
         Object value = null;
-        switch (type) {
-            case "java.lang.Integer":
-                value = new Integer(key);
-                break;
-            case "java.lang.double":
-                value = new Double(key);
-                break;
-            case "java.lang.String":
-                value = key;
-                break;
-            case "java.util.Date":
-                value = new Date(key);
-                break;
-            default:
-                throw new DBAppException("Invalid column type");
-        }
+        valid(type, key);
         record.put(ClusteringKey, value);
         int index = getIndexPageForRecord(record);
         Page upDatedPage = (Page) readObject(pages.get(index));

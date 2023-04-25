@@ -1,23 +1,53 @@
-
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
-import java.util.Date;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashSet;
 import java.util.Hashtable;
+import java.util.Set;
 
-//import static java.sql.Types.NULL;
 
 public class DBApp {
 
     Hashtable<String, Table> tables;
 
-    public void init() {
-        tables = new Hashtable<>();
-        //TODO load all table from hard disk
+    public void init() throws DBAppException {
+        try {
+            tables = new Hashtable<>();
+            Set<String> names = new HashSet<>();
+            FileReader fr = new FileReader("src/TablesMetaData/MetaData.csv");
+            BufferedReader br = new BufferedReader(fr);
+            String line = br.readLine();
+            while (line != null) {
+                String[] data = line.split(",");
+                names.add(data[0]);
+                line = br.readLine();
+            }
+            br.close();
+            fr.close();
+            for (String name : names) {
+                tables.put(name, (Table) Table.readObject("src/Tables/" + name + ".ser"));
+            }
+        } catch (Exception e) {
+            throw new DBAppException("Error in init because of " + e.getMessage());
+        }
     }
 
     public static void main(String[] args) throws Exception {
-//        Hashtable<String,Object> h=new Hashtable<>();
-//        h.put("",NULL);
-        //TODO throw just through DBAppException
+        Class c = Class.forName("java.lang.Integer");
+        Constructor constructor = c.getConstructor(String.class);
+        Object minObject = constructor.newInstance("3");
+        Object maxObject = constructor.newInstance("5");
+        Comparable minComparable = (Comparable) minObject;
+        Comparable maxComparable = (Comparable) maxObject;
+
+        Object value = constructor.newInstance("4");
+        if (minComparable.compareTo(value) > 0 || maxComparable.compareTo(value) < 0)
+            System.out.println("out of range");
+        else
+            System.out.println("in range");
+//        //TODO throw just through DBAppException
 //        DBApp dbApp = new DBApp();
 //        dbApp.init();
 //        Hashtable<String, String> htblColNameType = new Hashtable();
@@ -95,22 +125,34 @@ public class DBApp {
         Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
     }
 
-    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException, IOException, ClassNotFoundException {
-        Table table = tables.get(strTableName);
-        table.insert(htblColNameValue);
+    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException {
+        try {
+            Table table = tables.get(strTableName);
+            table.insert(htblColNameValue);
+        } catch (Exception e) {
+            throw new DBAppException("Error in insertIntoTable \n Cause " + e.getMessage());
+        }
     }
 
     public void deleteFromTable(String strTableName,
                                 Hashtable<String, Object> htblColNameValue)
-            throws DBAppException, IOException, ClassNotFoundException {
-        tables.get(strTableName).delete(htblColNameValue);
+            throws DBAppException {
+        try {
+            tables.get(strTableName).delete(htblColNameValue);
+        } catch (Exception e) {
+            throw new DBAppException("Error in deleteFromTable \n Cause " + e.getMessage());
+        }
     }
 
     public void updateTable(String strTableName,
                             String strClusteringKeyValue,
                             Hashtable<String, Object> htblColNameValue)
-            throws DBAppException, IOException, ClassNotFoundException {
-        tables.get(strTableName).update(strClusteringKeyValue, htblColNameValue);
+            throws DBAppException {
+        try {
+            tables.get(strTableName).update(strClusteringKeyValue, htblColNameValue);
+        } catch (Exception e) {
+            throw new DBAppException("Error in updateTable \n Cause " + e.getMessage());
+        }
     }
 
 
