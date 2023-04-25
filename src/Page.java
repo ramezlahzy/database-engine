@@ -1,7 +1,5 @@
 import java.io.Serializable;
 import java.util.Hashtable;
-import java.util.Map;
-import java.util.Scanner;
 import java.util.Vector;
 
 public class Page implements Serializable {
