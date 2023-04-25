@@ -6,6 +6,7 @@ public class Page implements Serializable {
     public Vector<Hashtable<String, Object>> records;
     public Object minRange;
     public Object maxRange;
+    private static final long serialVersionUID = -3751200895591863099L;
     public String ClusterKey;
     public int maxSize = 5;
     //TODO maxsize = 200
@@ -17,13 +18,14 @@ public class Page implements Serializable {
         this.ClusterKey = ClusterKey;
     }
 
-    public void insert(Hashtable<String, Object> record) {
-        if (getIndexForRecord(record) != records.size())
-            throw new RuntimeException("Duplicate Entry");
-        records.add(getIndexForRecord(record), record);
+    public void insert(Hashtable<String, Object> record) throws DBAppException {
+        records.add(getIndexForRecord(record, true), record);
     }
 
-    public int getIndexForRecord(Hashtable<String, Object> record) {
+    public int getIndexForRecord(Hashtable<String, Object> record) throws DBAppException {
+        return getIndexForRecord(record, false);
+    }
+    public int getIndexForRecord(Hashtable<String, Object> record, boolean insert) throws DBAppException {
         int index = -1;
         int low = 0;
         int high = records.size() - 1;
@@ -35,6 +37,8 @@ public class Page implements Serializable {
             if (Table.CompareTwoObject(o1, o2) <= 0) {
                 high = mid - 1;
                 index = mid;
+                if (insert && Table.CompareTwoObject(o1, o2) == 0)
+                    throw new DBAppException("Duplicate Entry");
             } else
                 low = mid + 1;
         }
@@ -65,7 +69,7 @@ public class Page implements Serializable {
         }
     }
 
-    public void update(Hashtable<String, Object> record) {
+    public void update(Hashtable<String, Object> record) throws DBAppException {
         int index = getIndexForRecord(record);
         Hashtable<String, Object> oldRecord = records.get(index);
         for (String s : record.keySet())

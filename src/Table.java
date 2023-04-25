@@ -8,11 +8,12 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 public class Table implements Serializable {
-    private Vector<String> pages;
+    Vector<String> pages;
     private long idPage;
     private String tableName;
     private String ClusteringKey;
     private Hashtable<String, String> columnTypes;
+    private static final long serialVersionUID = -3751200895591863099L;
 
     public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, Exception {
         this.tableName = tableName;
@@ -37,7 +38,7 @@ public class Table implements Serializable {
     }
 
 
-    public boolean checkNoPages(Hashtable<String, Object> record) throws IOException {
+    public boolean checkNoPages(Hashtable<String, Object> record) throws IOException, DBAppException {
         if (pages.size() == 0) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
             page.insert(record);
@@ -89,8 +90,10 @@ public class Table implements Serializable {
         Object maxObject = constructor.newInstance(max);
         Comparable minComparable = (Comparable) minObject;
         Comparable maxComparable = (Comparable) maxObject;
-        if (minComparable.compareTo(value) > 0 || maxComparable.compareTo(value) < 0)
+        ;
+        if (minComparable.compareTo(value) > 0 || maxComparable.compareTo(value) < 0) {
             throw new DBAppException("Invalid range");
+        }
     }
 
     public static void valid(String type, Object o) throws DBAppException {
@@ -160,7 +163,7 @@ public class Table implements Serializable {
         return (Page) readObject(pages.get(index));
     }
 
-    public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException {
+    public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException, DBAppException {
         if (indexForPage == pages.size()) {
             Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
             writeObject(page, "src/Pages/" + tableName + " " + idPage + ".ser");
@@ -180,6 +183,7 @@ public class Table implements Serializable {
         Object object;
         FileInputStream fileIn = new FileInputStream(address);
         ObjectInputStream in = new ObjectInputStream(fileIn);
+        System.out.println(address);
         object = in.readObject();
         in.close();
         fileIn.close();
