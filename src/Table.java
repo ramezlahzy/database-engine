@@ -13,7 +13,7 @@ public class Table implements Serializable {
     private String tableName;
     private String ClusteringKey;
     private Hashtable<String, String> columnTypes;
-    private static final long serialVersionUID = -3751200895591863099L;
+    private static final long serialVersionUID = 0;
 
     public Table(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, Exception {
         this.tableName = tableName;
@@ -37,13 +37,23 @@ public class Table implements Serializable {
         writeObject(this, "src/Tables/" + tableName + ".ser");
     }
 
+    public static Object parseString(String s1, String type) throws ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
+        if (s1.equals("null"))
+            return null;
+        if (type.equals("java.lang.double"))
+            type = "java.lang.Double";
+        Class c = Class.forName(type);
+        Constructor constructor = c.getConstructor(String.class);
+        return constructor.newInstance(s1);
+    }
 
-    public boolean checkNoPages(Hashtable<String, Object> record) throws IOException, DBAppException {
+
+    public boolean checkNoPages(Hashtable<String, Object> record) throws IOException, DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         if (pages.size() == 0) {
-            Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
+            Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey, columnTypes);
             page.insert(record);
-            writeObject(page, "src/Pages/" + tableName + " " + idPage + ".ser");
-            pages.add("src/Pages/" + tableName + " " + idPage + ".ser");
+            writeObject(page, "src/Pages/" + tableName + idPage + ".ser");
+            pages.add("src/Pages/" + tableName + idPage + ".ser");
             idPage++;
             return true;
         }
@@ -108,7 +118,7 @@ public class Table implements Serializable {
         }
     }
 
-    public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException {
+    public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         int low = 0;
         int high = pages.size() - 1;
         int mid;
@@ -127,7 +137,7 @@ public class Table implements Serializable {
             }
             if (nextPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = prevPage.records.get(record.size() - 1).get(ClusteringKey);
+                Object o2 = parseString(prevPage.records.get(record.size() - 1).get(ClusteringKey), columnTypes.get(ClusteringKey));
                 if (CompareTwoObject(o1, o2) > 0) {
                     ans = mid;
                     high = mid - 1;
@@ -135,7 +145,7 @@ public class Table implements Serializable {
                     low = mid + 1;
             } else if (prevPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = nextPage.records.get(0).get(ClusteringKey);
+                Object o2 = parseString(nextPage.records.get(0).get(ClusteringKey), columnTypes.get(ClusteringKey));
                 if (CompareTwoObject(o1, o2) < 0) {
                     ans = mid;
                     high = mid - 1;
@@ -143,8 +153,8 @@ public class Table implements Serializable {
                     low = mid + 1;
 
             } else {
-                Object prev = prevPage.records.get(record.size() - 1);
-                Object next = nextPage.records.get(0);
+                Object prev = parseString(prevPage.records.get(record.size() - 1).get(ClusteringKey), columnTypes.get(ClusteringKey));
+                Object next = parseString(nextPage.records.get(0).get(ClusteringKey), columnTypes.get(ClusteringKey));
                 Object wantToInserted = record.get(ClusteringKey);
                 if (CompareTwoObject(prev, wantToInserted) > 0)
                     high = mid - 1;
@@ -163,27 +173,32 @@ public class Table implements Serializable {
         return (Page) readObject(pages.get(index));
     }
 
-    public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException, DBAppException {
+    public void insert(Hashtable<String, Object> record, int indexForPage) throws IOException, ClassNotFoundException, DBAppException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         if (indexForPage == pages.size()) {
-            Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey);
-            writeObject(page, "src/Pages/" + tableName + " " + idPage + ".ser");
-            pages.add("src/Pages/" + tableName + " " + idPage + ".ser");
+            Page page = new Page(record.get(ClusteringKey), record.get(ClusteringKey), ClusteringKey, columnTypes);
+            writeObject(page, "src/Pages/" + tableName + idPage + ".ser");
+            pages.add("src/Pages/" + tableName + idPage + ".ser");
             idPage++;
         }
         String address = pages.get(indexForPage);
         Page page = (Page) readObject(address);
         page.insert(record);
-        record = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
+        Hashtable<String, String> Stringrecord = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
+
         writeObject(page, address);
-        if (record != null)
+        if (Stringrecord != null) {
+            record = new Hashtable<>();
+            for (String key : Stringrecord.keySet())
+                record.put(key, Table.parseString(Stringrecord.get(key), columnTypes.get(key)));
             insert(record, indexForPage + 1);
+
+        }
     }
 
     public static Object readObject(String address) throws IOException, ClassNotFoundException {
         Object object;
         FileInputStream fileIn = new FileInputStream(address);
         ObjectInputStream in = new ObjectInputStream(fileIn);
-        System.out.println(address);
         object = in.readObject();
         in.close();
         fileIn.close();
@@ -193,6 +208,14 @@ public class Table implements Serializable {
     public static Object writeObject(Object object, String address) throws IOException {
         File file = new File(address);
         file.createNewFile();
+//        if (object instanceof Page)
+//        {
+//            Page oldPage=(Page)object;
+//            Page page = new Page(oldPage.minRange,oldPage.maxRange,oldPage.ClusterKey,columnTypes);
+//            page.records=new Vector<>();
+//            page.records.addAll(oldPage.records);
+//            object=page;
+//        }
 
         FileOutputStream fileOut = new FileOutputStream(address);
         ObjectOutputStream out = new ObjectOutputStream(fileOut);

@@ -1,39 +1,48 @@
 import java.io.Serializable;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Hashtable;
 import java.util.Vector;
 
 public class Page implements Serializable {
-    public Vector<Hashtable<String, Object>> records;
+    public Vector<Hashtable<String, String>> records;
+    public Hashtable<String, String> conlumnTypes;
     public Object minRange;
     public Object maxRange;
-    private static final long serialVersionUID = -3751200895591863099L;
+    private static final long serialVersionUID = 2;
     public String ClusterKey;
     public int maxSize = 5;
-    //TODO maxsize = 200
 
-    public Page(Object minRange, Object maxRange, String ClusterKey) {
+    //TODO maxsize = 200
+    public Page(Object minRange, Object maxRange, String ClusterKey, Hashtable<String, String> conlumnTypes) {
         this.records = new Vector<>();
         this.minRange = minRange;
         this.maxRange = maxRange;
         this.ClusterKey = ClusterKey;
+        this.conlumnTypes = conlumnTypes;
     }
 
-    public void insert(Hashtable<String, Object> record) throws DBAppException {
-        records.add(getIndexForRecord(record, true), record);
+    public void insert(Hashtable<String, Object> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Hashtable<String, String> stringrecord = getStringHash(record);
+
+        records.add(getIndexForRecord(stringrecord, true), stringrecord);
     }
 
-    public int getIndexForRecord(Hashtable<String, Object> record) throws DBAppException {
+    public int getIndexForRecord(Hashtable<String, String> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         return getIndexForRecord(record, false);
     }
-    public int getIndexForRecord(Hashtable<String, Object> record, boolean insert) throws DBAppException {
+
+    public int getIndexForRecord(Hashtable<String, String> record, boolean insert) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         int index = -1;
         int low = 0;
         int high = records.size() - 1;
         while (low <= high) {
             int mid;
             mid = (low + high) / 2;
-            Object o1 = record.get(ClusterKey);
-            Object o2 = records.get(mid).get(ClusterKey);
+            String s1 = record.get(ClusterKey);
+            String s2 = records.get(mid).get(ClusterKey);
+            String type = conlumnTypes.get(ClusterKey);
+            Object o1 = Table.parseString(s1, type);
+            Object o2 = Table.parseString(s2, type);
             if (Table.CompareTwoObject(o1, o2) <= 0) {
                 high = mid - 1;
                 index = mid;
@@ -50,14 +59,14 @@ public class Page implements Serializable {
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
-        for (Hashtable<String, Object> record : records) {
+        for (Hashtable<String, String> record : records) {
             out.append(record.toString()).append("\t");
         }
         return out.toString();
     }
 
     public void delete(Hashtable<String, Object> record) {
-        for (Hashtable<String, Object> inPage : records) {
+        for (Hashtable<String, String> inPage : records) {
             boolean flag = true;
             for (String key : record.keySet())
                 if (!inPage.get(key).equals(record.get(key))) {
@@ -69,10 +78,22 @@ public class Page implements Serializable {
         }
     }
 
-    public void update(Hashtable<String, Object> record) throws DBAppException {
-        int index = getIndexForRecord(record);
-        Hashtable<String, Object> oldRecord = records.get(index);
+    public Hashtable<String, String> getStringHash(Hashtable<String, Object> record) {
+        Hashtable<String, String> stringrecord = new Hashtable<>();
+        for (String key : record.keySet()) {
+            if (record.get(key) == null)
+                stringrecord.put(key, "null");
+            else
+                stringrecord.put(key, record.get(key).toString());
+        }
+        return stringrecord;
+    }
+
+    public void update(Hashtable<String, Object> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Hashtable<String, String> stringHash = getStringHash(record);
+        int index = getIndexForRecord(stringHash);
+        Hashtable<String, String> oldRecord = records.get(index);
         for (String s : record.keySet())
-            oldRecord.put(s, record.get(s));
+            oldRecord.put(s, record.get(s).toString());
     }
 }

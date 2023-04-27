@@ -10,6 +10,13 @@ public class DBApp {
 
     Hashtable<String, Table> tables;
 
+    public DBApp() throws DBAppException {
+        try {
+            init();
+        } catch (Exception e) {
+           throw new DBAppException(e.getMessage());
+        }
+    }
     public void init() throws DBAppException, IOException, ClassNotFoundException {
 //        try {
         tables = new Hashtable<>();
@@ -35,19 +42,25 @@ public class DBApp {
     public static void main(String[] args) throws Exception {
 //        Page page = (Page) Table.readObject("src/Pages/Student 0.ser");
         // read object from address src/Pages/Student 0.ser
-        String address = "src/Pages/Course 0.ser";
-        FileInputStream fileIn = new FileInputStream(address);
-        ObjectInputStream in = new ObjectInputStream(fileIn);
-        System.out.println(address);
-        in.readObject();
+        String address = "src/Pages/Student0.ser";
+//        Page object = new Page(1,1,"id",);
+//        object.records.add(new Hashtable<String, Object>() {{
+//            put("id", 1);
+//            put("name", "Ahmed");
+//            put("gpa", 3.7);
+//        }});
 
-//        DBApp dbApp = new DBApp();
-//        dbApp.init();
-////        System.out.println(dbApp.tables.size());
-////        System.out.println(dbApp.tables.get("Student").pages);
-//        System.out.println(dbApp.tables.get("Student"));
-//        System.out.println("second table");
-//        System.out.println(dbApp.tables.get("Course"));
+
+
+//        Table.writeObject(object, address);
+
+//        FileInputStream fileIn = new FileInputStream(address);
+//        ObjectInputStream in = new ObjectInputStream(fileIn);
+//        in.readObject();
+
+        DBApp dbApp = new DBApp();
+        System.out.println(dbApp.tables);
+//        {
 //        Hashtable<String, String> htblColNameType = new Hashtable();
 //        htblColNameType.put("id", "java.lang.Integer");
 //        htblColNameType.put("name", "java.lang.String");
@@ -61,50 +74,50 @@ public class DBApp {
 //        htblColNameMax.put("name", "zzzzzzzzzzzzz");
 //        htblColNameMax.put("gpa", "4.0");
 //
-//        dbApp.createTable("Student", "id", htblColNameType, htblColNameMin, htblColNameMax);
+//            dbApp.createTable("Student", "id", htblColNameType, htblColNameMin, htblColNameMax);
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 1);
-//            put("name", "Ahmed");
-//            put("gpa", 3.7);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 1);
+//                put("name", "Ahmed");
+//                put("gpa", 3.7);
+//            }});
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 5);
-//            put("name", "ramez");
-//            put("gpa", 1.02);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 5);
+//                put("name", "ramez");
+//                put("gpa", 1.02);
+//            }});
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 4);
-//            put("name", "shawky");
-//            put("gpa", .92);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 4);
+//                put("name", "shawky");
+//                put("gpa", .92);
+//            }});
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 3);
-//            put("name", "mohamed");
-//            put("gpa", .84);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 3);
+//                put("name", "mohamed");
+//                put("gpa", .84);
+//            }});
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 2);
-//            put("name", "mark");
-//            put("gpa", 1.05);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 2);
+//                put("name", "mark");
+//                put("gpa", 1.05);
+//            }});
 //
-//        dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
-//            put("id", 0);
-//            put("name", "Mathew");
-//            put("gpa", .7);
-//        }});
+//            dbApp.insertIntoTable("Student", new Hashtable<String, Object>() {{
+//                put("id", 0);
+//                put("name", "Mathew");
+//                put("gpa", .7);
+//            }});
 //
 //
-//        System.out.println("Old");
+//            System.out.println("Old");
 //        System.out.println(dbApp.tables.get("Student"));
+//        }
 //
 //
-//        //create course table
 //        Hashtable<String, String> htblColNameType2 = new Hashtable();
 //        htblColNameType2.put("id", "java.lang.Integer");
 //        htblColNameType2.put("name", "java.lang.String");
@@ -162,20 +175,20 @@ public class DBApp {
 //        }});
 //        System.out.println("second table");
 //        System.out.println(dbApp.tables.get("Course"));
-////        System.out.println("NEW");
-////        System.out.println(dbApp.tables.get("Student"));
-//    }
-//
-//    public void createTable(String strTableName,
-//                            String strClusteringKeyColumn,
-//                            Hashtable<String, String> htblColNameType,
-//                            Hashtable<String, String> htblColNameMin,
-//                            Hashtable<String, String> htblColNameMax)
-//            throws DBAppException, Exception {
-//
-//        Table table = new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
-//        tables.put(strTableName, table);
-//        Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
+//        System.out.println("NEW");
+//        System.out.println(dbApp.tables.get("Student"));
+    }
+
+    public void createTable(String strTableName,
+                            String strClusteringKeyColumn,
+                            Hashtable<String, String> htblColNameType,
+                            Hashtable<String, String> htblColNameMin,
+                            Hashtable<String, String> htblColNameMax)
+            throws DBAppException, Exception {
+
+        Table table = new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
+        tables.put(strTableName, table);
+        Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
     }
 
     public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
