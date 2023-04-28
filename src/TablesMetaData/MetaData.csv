@@ -1,4 +1,4 @@
-Student,gpa,java.lang.double,False,null,null,0.0,4.0
+Student,gpa,java.lang.double,False,null,null,0.0,400.0
 Student,name,java.lang.String,False,null,null,A,zzzzzzzzzzzzz
 Student,id,java.lang.Integer,True,null,null,0,1000000
 Course,name,java.lang.String,False,null,null,A,zzzzzzzzzzzzzzzzz

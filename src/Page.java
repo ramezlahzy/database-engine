@@ -1,7 +1,12 @@
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Hashtable;
+import java.util.Properties;
 import java.util.Vector;
+import java.util.logging.FileHandler;
 
 public class Page implements Serializable {
     public Vector<Hashtable<String, String>> records;
@@ -11,9 +16,12 @@ public class Page implements Serializable {
     private static final long serialVersionUID = 2;
     public String ClusterKey;
     public int maxSize = 5;
-
-    //TODO maxsize = 200
-    public Page(Object minRange, Object maxRange, String ClusterKey, Hashtable<String, String> conlumnTypes) {
+    public Page(Object minRange, Object maxRange, String ClusterKey, Hashtable<String, String> conlumnTypes) throws IOException {
+        Properties prop = new Properties();
+        String fileName = "src/resources/DBApp.config";
+        InputStream is = new FileInputStream(fileName);
+        prop.load(is);
+        this.maxSize = Integer.parseInt(prop.getProperty("MaximumRowsCountinTablePage"));
         this.records = new Vector<>();
         this.minRange = minRange;
         this.maxRange = maxRange;
@@ -23,7 +31,6 @@ public class Page implements Serializable {
 
     public void insert(Hashtable<String, Object> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         Hashtable<String, String> stringrecord = getStringHash(record);
-
         records.add(getIndexForRecord(stringrecord, true), stringrecord);
     }
 
@@ -65,16 +72,24 @@ public class Page implements Serializable {
         return out.toString();
     }
 
-    public void delete(Hashtable<String, Object> record) {
-        for (Hashtable<String, String> inPage : records) {
+    public void delete(Hashtable<String, Object> record) throws ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        for (int i = 0; i < records.size(); i++) {
+            Hashtable<String, String> inPage = records.get(i);
             boolean flag = true;
             for (String key : record.keySet())
-                if (!inPage.get(key).equals(record.get(key))) {
+                if (!Table.parseString(inPage.get(key), conlumnTypes.get(key)).equals(Table.parseString(record.get(key).toString(), conlumnTypes.get(key)))) {
                     flag = false;
+                    if (key.equals("gpa")){
+                        System.out.println("here");
+                        System.out.print(Table.parseString(inPage.get(key), conlumnTypes.get(key))+" ");
+                        System.out.println(record.get(key));
+                    }
                     break;
                 }
-            if (flag)
+            if (flag) {
                 records.remove(inPage);
+                i--;
+            }
         }
     }
 

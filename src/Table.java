@@ -78,6 +78,7 @@ public class Table implements Serializable {
     }
 
     public static void checkRanges(String tableName, String key, Object value) throws ClassNotFoundException, DBAppException, IOException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
+
         FileReader fr = new FileReader("src/TablesMetaData/MetaData.csv");
         BufferedReader br = new BufferedReader(fr);
         String line = br.readLine();
@@ -100,8 +101,8 @@ public class Table implements Serializable {
         Object maxObject = constructor.newInstance(max);
         Comparable minComparable = (Comparable) minObject;
         Comparable maxComparable = (Comparable) maxObject;
-        ;
-        if (minComparable.compareTo(value) > 0 || maxComparable.compareTo(value) < 0) {
+        Comparable valueComparable = (Comparable) constructor.newInstance(value.toString());
+        if (minComparable.compareTo(valueComparable) > 0 || maxComparable.compareTo(valueComparable) < 0) {
             throw new DBAppException("Invalid range");
         }
     }
@@ -208,15 +209,6 @@ public class Table implements Serializable {
     public static Object writeObject(Object object, String address) throws IOException {
         File file = new File(address);
         file.createNewFile();
-//        if (object instanceof Page)
-//        {
-//            Page oldPage=(Page)object;
-//            Page page = new Page(oldPage.minRange,oldPage.maxRange,oldPage.ClusterKey,columnTypes);
-//            page.records=new Vector<>();
-//            page.records.addAll(oldPage.records);
-//            object=page;
-//        }
-
         FileOutputStream fileOut = new FileOutputStream(address);
         ObjectOutputStream out = new ObjectOutputStream(fileOut);
         out.writeObject(object);
@@ -262,13 +254,13 @@ public class Table implements Serializable {
             } catch (IOException | ClassNotFoundException e) {
                 e.printStackTrace();
             }
-            out.append("\n\n\n");
+            out.append("\n");
         }
         return out.toString();
     }
 
 
-    public void delete(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException {
+    public void delete(Hashtable<String, Object> record) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         for (String key : record.keySet()) {
             if (!columnTypes.containsKey(key))
                 throw new DBAppException("Invalid column name : " + key);
@@ -299,8 +291,8 @@ public class Table implements Serializable {
             checkRanges(tableName, k, record.get(k));
         }
         String type = columnTypes.get(ClusteringKey);
-        Object value = null;
         valid(type, key);
+        Object value = parseString(key, type);
         record.put(ClusteringKey, value);
         int index = getIndexPageForRecord(record);
         Page upDatedPage = (Page) readObject(pages.get(index));
