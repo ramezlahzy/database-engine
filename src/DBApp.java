@@ -44,14 +44,18 @@ public class DBApp {
                             Hashtable<String, String> htblColNameType,
                             Hashtable<String, String> htblColNameMin,
                             Hashtable<String, String> htblColNameMax)
-            throws DBAppException, Exception {
-
-        Table table = new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
-        tables.put(strTableName, table);
-        Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
+            throws DBAppException {
+        try {
+            Table table = new Table(strTableName, strClusteringKeyColumn, htblColNameType, htblColNameMin, htblColNameMax);
+            tables.put(strTableName, table);
+            Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
+        } catch (Exception e) {
+            throw new DBAppException("Error in createTable \n Cause " + e.getMessage());
+        }
     }
 
-    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws DBAppException {
+    public void insertIntoTable(String strTableName, Hashtable<String, Object> htblColNameValue) throws
+            DBAppException {
         try {
             Table table = tables.get(strTableName);
             table.insert(htblColNameValue);

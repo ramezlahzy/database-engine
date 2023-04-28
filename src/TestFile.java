@@ -1,21 +1,12 @@
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Hashtable;
-import java.util.Properties;
 
 public class TestFile {
     public static void main(String[] args) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         DBApp dbApp = new DBApp();
-        insert(dbApp);
-        System.out.println(dbApp.tables.get("Student"));
-//        Properties prop = new Properties();
-//        String fileName = "src/resources/DBApp.config";
-//        InputStream is = new FileInputStream(fileName);
-//        prop.load(is);
-//        int maxSize = Integer.parseInt(prop.getProperty("MaximumRowsCountinTablePage"));
-//        System.out.println(maxSize);
+        Table table = dbApp.tables.get("Student");
+        System.out.println(Table.readObject(table.pages.get(table.pages.size() - 1)));
     }
 
     public static void insert(DBApp dbApp) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {

@@ -66,6 +66,7 @@ public class Page implements Serializable {
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
+        System.out.println("maxSize "+maxSize);
         for (Hashtable<String, String> record : records) {
             out.append(record.toString()).append("\t");
         }
