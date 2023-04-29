@@ -101,22 +101,21 @@ public class Table implements Serializable {
         Object maxObject = constructor.newInstance(max);
         Comparable minComparable = (Comparable) minObject;
         Comparable maxComparable = (Comparable) maxObject;
-        Comparable valueComparable = (Comparable) constructor.newInstance(value.toString());
-        if (minComparable.compareTo(valueComparable) > 0 || maxComparable.compareTo(valueComparable) < 0) {
-            throw new DBAppException("Invalid range");
-        }
+        Comparable valueComparable = (Comparable) value;
+        if (minComparable.compareTo(valueComparable) > 0 || maxComparable.compareTo(valueComparable) < 0)
+            throw new DBAppException("Invalid range " + min + " " + max + " " + value);
     }
 
-    public static void valid(String type, Object o) throws DBAppException {
+    public static void valid(String type, Object o) throws DBAppException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
         if (type.equals("java.lang.double"))
             type = "java.lang.Double";
-        try {
-            Class c = Class.forName(type);
-            Constructor constructor = c.getConstructor(String.class);
-            constructor.newInstance(o.toString());
-        } catch (Exception e) {
-            throw new DBAppException("Invalid type");
+        Class c = Class.forName(type);
+        Constructor constructor = c.getConstructor(String.class);
+        if (type.equals("java.util.Date") && o instanceof Date) {
+            return;
         }
+        constructor.newInstance(o.toString());
+
     }
 
     public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
@@ -138,7 +137,7 @@ public class Table implements Serializable {
             }
             if (nextPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = parseString(prevPage.records.get(record.size() - 1).get(ClusteringKey), columnTypes.get(ClusteringKey));
+                Object o2 = prevPage.records.get(record.size() - 1).get(ClusteringKey);
                 if (CompareTwoObject(o1, o2) > 0) {
                     ans = mid;
                     high = mid - 1;
@@ -146,7 +145,7 @@ public class Table implements Serializable {
                     low = mid + 1;
             } else if (prevPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = parseString(nextPage.records.get(0).get(ClusteringKey), columnTypes.get(ClusteringKey));
+                Object o2 = nextPage.records.get(0).get(ClusteringKey);
                 if (CompareTwoObject(o1, o2) < 0) {
                     ans = mid;
                     high = mid - 1;
@@ -154,8 +153,8 @@ public class Table implements Serializable {
                     low = mid + 1;
 
             } else {
-                Object prev = parseString(prevPage.records.get(record.size() - 1).get(ClusteringKey), columnTypes.get(ClusteringKey));
-                Object next = parseString(nextPage.records.get(0).get(ClusteringKey), columnTypes.get(ClusteringKey));
+                Object prev = prevPage.records.get(record.size() - 1).get(ClusteringKey);
+                Object next = nextPage.records.get(0).get(ClusteringKey);
                 Object wantToInserted = record.get(ClusteringKey);
                 if (CompareTwoObject(prev, wantToInserted) > 0)
                     high = mid - 1;
@@ -184,16 +183,12 @@ public class Table implements Serializable {
         String address = pages.get(indexForPage);
         Page page = (Page) readObject(address);
         page.insert(record);
-        Hashtable<String, String> Stringrecord = (page.records.size() == page.maxSize + 1) ? page.records.remove(page.records.size() - 1) : null;
-
+        record = null;
+        if (page.records.size() > page.maxSize)
+            record = page.records.remove(page.records.size() - 1);
         writeObject(page, address);
-        if (Stringrecord != null) {
-            record = new Hashtable<>();
-            for (String key : Stringrecord.keySet())
-                record.put(key, Table.parseString(Stringrecord.get(key), columnTypes.get(key)));
+        if (record != null)
             insert(record, indexForPage + 1);
-
-        }
     }
 
     public static Object readObject(String address) throws IOException, ClassNotFoundException {
@@ -236,7 +231,7 @@ public class Table implements Serializable {
     }
 
 
-    public void checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException {
+    public void checkTypes(String tableName, String clusteringKey, Hashtable<String, String> columnTypes, Hashtable<String, String> minValues, Hashtable<String, String> maxValues) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         Object[] names = columnTypes.keySet().toArray();
         for (int i = 0; i < names.length; i++) {
             String name = names[i].toString();

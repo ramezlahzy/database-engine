@@ -12,6 +12,7 @@ public class DBApp {
         try {
             init();
         } catch (Exception e) {
+            e.printStackTrace();
             throw new DBAppException(e.getMessage());
         }
     }
@@ -34,6 +35,7 @@ public class DBApp {
                 tables.put(name, (Table) Table.readObject("src/Tables/" + name + ".ser"));
             }
         } catch (Exception e) {
+            e.printStackTrace();
             throw new DBAppException("Error in init because of " + e.getMessage());
         }
     }
@@ -50,6 +52,7 @@ public class DBApp {
             tables.put(strTableName, table);
             Table.writeObject(table, "src/Tables/" + strTableName + ".ser");
         } catch (Exception e) {
+            e.printStackTrace();
             throw new DBAppException("Error in createTable \n Cause " + e.getMessage());
         }
     }
@@ -60,6 +63,7 @@ public class DBApp {
             Table table = tables.get(strTableName);
             table.insert(htblColNameValue);
         } catch (Exception e) {
+            e.printStackTrace();
             throw new DBAppException("Error in insertIntoTable \n Cause " + e.getMessage());
         }
     }

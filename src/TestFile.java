@@ -1,12 +1,60 @@
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.Date;
 import java.util.Hashtable;
+import java.util.Vector;
 
 public class TestFile {
-    public static void main(String[] args) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+    public static void main(String[] args) throws Exception {
         DBApp dbApp = new DBApp();
-        Table table = dbApp.tables.get("Student");
-        System.out.println(Table.readObject(table.pages.get(table.pages.size() - 1)));
+        Hashtable<String,String> min=new Hashtable<>();
+        min.put("CourseName","A");
+        min.put("CourseCode","0");
+        min.put("CreditHours","0");
+        min.put("Semester","0");
+        min.put("Date","1/1/2002");
+        Hashtable<String,String> max=new Hashtable<>();
+        max.put("CourseName","zzzzzzzzz");
+        max.put("CourseCode","10000");
+        max.put("CreditHours","10000");
+        max.put("Semester","10000");
+        max.put("Date","1/1/2020");
+        Hashtable<String,String> types=new Hashtable<>();
+        types.put("CourseName","java.lang.String");
+        types.put("CourseCode","java.lang.Integer");
+        types.put("CreditHours","java.lang.Integer");
+        types.put("Semester","java.lang.Integer");
+        types.put("Date","java.util.Date");
+//        dbApp.createTable("Lecture","Date",types,min,max);
+        Hashtable<String,Object> o=new Hashtable<>();
+        o.put("CourseName","A");
+        o.put("CourseCode",0);
+        o.put("CreditHours",0);
+        o.put("Semester",0);
+        o.put("Date",new Date("1/1/2002"));
+//        dbApp.insertIntoTable("Lecture",o);
+        o.put("Date",new Date("1/1/2004"));
+//        dbApp.insertIntoTable("Lecture",o);
+//        o.put("Date",new Date("3/1/2020"));
+//        dbApp.insertIntoTable("Lecture",o);
+        System.out.println(dbApp.tables.get("Lecture"));
+//        dbApp.createTable("Course","CourseCode",types,min,max);
+//        Hashtable<String,Object> o=new Hashtable<>();
+//        o.put("CourseName","A");
+//        o.put("CourseCode",0);
+//        o.put("CreditHours",0);
+//        o.put("Semester",0);
+//        o.put("Date",new Date("1/1/2002"));
+////        dbApp.insertIntoTable("Course",o);
+//        o=new Hashtable<>();
+//        o.put("CourseName","B");
+//        o.put("CourseCode",1);
+//        o.put("CreditHours",1);
+//        o.put("Semester",1);
+//        o.put("Date",new Date("1/1/2003"));
+////        dbApp.insertIntoTable("Course",o);
+//        System.out.println(dbApp.tables);
     }
 
     public static void insert(DBApp dbApp) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
@@ -35,11 +83,11 @@ public class TestFile {
         insert(1023, "Shawqy", 42, dbApp);
     }
 
-    public static void insert(int id, String name, double age, DBApp db) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
-        db.insertIntoTable("Student", new Hashtable<String, Object>() {{
-            put("id", id);
-            put("name", name);
-            put("gpa", age);
-        }});
+    public static void insert(int id, String name, int age, DBApp db) throws DBAppException, IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        Hashtable<String, Object> o = new Hashtable<>();
+        o.put("id", id);
+        o.put("name", name);
+        o.put("age", age);
+        db.insertIntoTable("Student", o);
     }
 }
