@@ -30,6 +30,9 @@ public class Page implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+        for (String s : record.keySet()) {
+            Table.valid(conlumnTypes.get(s), record.get(s));
+        }
         records.add(getIndexForRecord(record, true), record);
     }
 
@@ -62,7 +65,6 @@ public class Page implements Serializable {
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
-        System.out.println("maxSize " + maxSize);
         for (Hashtable<String, Object> record : records) {
             out.append(record.toString()).append("\t");
         }
@@ -89,7 +91,9 @@ public class Page implements Serializable {
     public void update(Hashtable<String, Object> record) throws DBAppException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
         int index = getIndexForRecord(record);
         Hashtable<String, Object> oldRecord = records.get(index);
-        for (String s : record.keySet())
-            oldRecord.put(s, record.get(s).toString());
+        for (String s : record.keySet()){
+            if (s.equals(ClusterKey))
+                throw new DBAppException("can't update Cluster key");
+            oldRecord.put(s, record.get(s).toString());}
     }
 }

@@ -74,6 +74,8 @@ public class DBApp {
         try {
             tables.get(strTableName).delete(htblColNameValue);
         } catch (Exception e) {
+
+            e.printStackTrace();
             throw new DBAppException("Error in deleteFromTable \n Cause " + e.getMessage());
         }
     }
@@ -85,6 +87,8 @@ public class DBApp {
         try {
             tables.get(strTableName).update(strClusteringKeyValue, htblColNameValue);
         } catch (Exception e) {
+
+            e.printStackTrace();
             throw new DBAppException("Error in updateTable \n Cause " + e.getMessage());
         }
     }

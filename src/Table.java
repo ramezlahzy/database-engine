@@ -61,17 +61,20 @@ public class Table implements Serializable {
     }
 
     public void insert(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, DBAppException, NoSuchMethodException, InstantiationException, IllegalAccessException, InvocationTargetException {
+        if (record.get(ClusteringKey) == null)
+            throw new DBAppException("Clustering key is null");
         for (String key : record.keySet()) {
             if (!columnTypes.containsKey(key))
                 throw new DBAppException("Invalid column name");
             valid(columnTypes.get(key), record.get(key));
+            checkRanges(tableName, key, record.get(key));
             checkRanges(tableName, key, record.get(key));
         }
         for (String key : columnTypes.keySet())
             if (!record.containsKey(key))
                 record.put(key, new Null());
         if (!checkNoPages(record)) {
-            int ans = getIndexPageForRecord(record);
+            int ans = getIndexPageForRecord(record, false);
             insert(record, ans);
         }
         writeObject(this, "src/Tables/" + tableName + ".ser");
@@ -118,7 +121,7 @@ public class Table implements Serializable {
 
     }
 
-    public int getIndexPageForRecord(Hashtable<String, Object> record) throws IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException {
+    public int getIndexPageForRecord(Hashtable<String, Object> record, boolean upDate) throws IOException, ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException, IllegalAccessException, DBAppException {
         int low = 0;
         int high = pages.size() - 1;
         int mid;
@@ -137,7 +140,7 @@ public class Table implements Serializable {
             }
             if (nextPage == null) {
                 Object o1 = record.get(ClusteringKey);
-                Object o2 = prevPage.records.get(record.size() - 1).get(ClusteringKey);
+                Object o2 = prevPage.records.get(prevPage.records.size() - 1).get(ClusteringKey);
                 if (CompareTwoObject(o1, o2) > 0) {
                     ans = mid;
                     high = mid - 1;
@@ -153,7 +156,7 @@ public class Table implements Serializable {
                     low = mid + 1;
 
             } else {
-                Object prev = prevPage.records.get(record.size() - 1).get(ClusteringKey);
+                Object prev = prevPage.records.get(prevPage.records.size() - 1).get(ClusteringKey);
                 Object next = nextPage.records.get(0).get(ClusteringKey);
                 Object wantToInserted = record.get(ClusteringKey);
                 if (CompareTwoObject(prev, wantToInserted) > 0)
@@ -162,7 +165,17 @@ public class Table implements Serializable {
                     low = mid + 1;
                 else {
                     ans = mid;
-                    high = mid - 1;
+                    if (upDate) {
+                        if (upDate && CompareTwoObject(wantToInserted, prev) > 0 && CompareTwoObject(wantToInserted, next) < 0)
+                            break;
+                        if (CompareTwoObject(wantToInserted, prev) == 0)
+                            high = mid - 1;
+                        else if (CompareTwoObject(wantToInserted, next) == 0)
+                            low = mid + 1;
+                        else
+                            throw new DBAppException("Invalid clustering key");
+                    } else
+                        high = mid - 1;
                 }
             }
         }
@@ -251,6 +264,7 @@ public class Table implements Serializable {
             }
             out.append("\n");
         }
+        out.append("\n");
         return out.toString();
     }
 
@@ -289,8 +303,9 @@ public class Table implements Serializable {
         valid(type, key);
         Object value = parseString(key, type);
         record.put(ClusteringKey, value);
-        int index = getIndexPageForRecord(record);
+        int index = getIndexPageForRecord(record, true);
         Page upDatedPage = (Page) readObject(pages.get(index));
+        System.out.println(index);
         upDatedPage.update(record);
         writeObject(upDatedPage, pages.get(index));
     }
