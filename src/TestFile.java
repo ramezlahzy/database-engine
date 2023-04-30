@@ -16,11 +16,11 @@ public class TestFile {
 //            }
 //        });
 
-        Hashtable<String, Object> o = new Hashtable<>();
-        o.put("id", 33);
-        o.put("name", "mo");
-        o.put("age",33);
-        dbApp.updateTable("Student","molk", o);
+//        Hashtable<String, Object> o = new Hashtable<>();
+//        o.put("id", 33);
+//        o.put("name", "mo");
+//        o.put("age",33);
+//        dbApp.updateTable("Student","molk", o);
         System.out.println(dbApp.tables);
     }
 
