@@ -24,8 +24,8 @@ Supported column types: `Integer`, `Double`, `String` and `Date`.
 You need Java 8 or later.
 
 ```bash
-git clone https://github.com/ramezlahzy/DataBaseEnginMaven.git
-cd DataBaseEnginMaven
+git clone https://github.com/ramezlahzy/database-engine.git
+cd database-engine
 mkdir out
 javac -d out $(find src -name "*.java")
 java -cp out Demo
